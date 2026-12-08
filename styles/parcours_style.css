@@ -98,9 +98,11 @@
 	white-space: nowrap;
 }
 
-.timeline-item:hover {
-	border-color: #00ff41;
-	box-shadow: 0 10px 30px rgba(0, 255, 65, 0.2);
+@media (hover: hover) {
+	.timeline-item:hover {
+		border-color: #00ff41;
+		box-shadow: 0 10px 30px rgba(0, 255, 65, 0.2);
+	}
 }
 
 .timeline-head {
@@ -141,9 +143,11 @@
 	transition: all 0.3s ease;
 }
 
-.timeline-link:hover {
-	border-bottom-color: #00ff41;
-	text-shadow: 0 0 10px rgba(0, 255, 65, 0.8);
+@media (hover: hover) {
+	.timeline-link:hover {
+		border-bottom-color: #00ff41;
+		text-shadow: 0 0 10px rgba(0, 255, 65, 0.8);
+	}
 }
 
 /***** ÉTIQUETTES *****/
@@ -215,8 +219,10 @@
 	font-size: 0.9rem;
 }
 
-.education-orientation .education-item:hover {
-	opacity: 1;
+@media (hover: hover) {
+	.education-orientation .education-item:hover {
+		opacity: 1;
+	}
 }
 
 .education-item.current {
@@ -259,9 +265,11 @@
 	transition: all 0.3s ease;
 }
 
-.skill-group:hover {
-	border-color: #00ff41;
-	transform: translateY(-5px);
+@media (hover: hover) {
+	.skill-group:hover {
+		border-color: #00ff41;
+		transform: translateY(-5px);
+	}
 }
 
 .skill-group h4 {
@@ -287,8 +295,10 @@
 	transition: background 0.3s ease;
 }
 
-.learned-item:hover {
-	background: rgba(0, 255, 65, 0.1);
+@media (hover: hover) {
+	.learned-item:hover {
+		background: rgba(0, 255, 65, 0.1);
+	}
 }
 
 .learned-item h4 {
@@ -329,9 +339,11 @@
 	transition: all 0.3s ease;
 }
 
-.quality:hover {
-	border-color: #00ff41;
-	box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+@media (hover: hover) {
+	.quality:hover {
+		border-color: #00ff41;
+		box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+	}
 }
 
 .quality h4 {
@@ -385,5 +397,52 @@
 
 	.timeline-months {
 		font-size: 0.7rem;
+	}
+}
+
+/* Téléphones : la date passe au-dessus de la carte, la frise garde toute la largeur pour le texte */
+@media (max-width: 600px) {
+	.timeline {
+		--tl-pad: 1.4rem;
+		--tl-line: 0.3rem;
+	}
+
+	.timeline-date {
+		position: static;
+		width: auto;
+		text-align: left;
+		margin-bottom: 0.6rem;
+	}
+
+	.timeline-year,
+	.timeline-months {
+		display: inline;
+	}
+
+	.timeline-months {
+		margin: 0 0 0 0.5rem;
+		font-size: 0.8rem;
+	}
+
+	.timeline-item::before {
+		top: 1.55rem;
+	}
+
+	.timeline-head h4 {
+		font-size: 1.2rem;
+	}
+
+	.project-section .timeline-item p {
+		font-size: 1rem;
+		line-height: 1.6;
+	}
+
+	.tags li {
+		font-size: 0.85rem;
+		padding: 0.35rem 0.8rem;
+	}
+
+	.education-orientation .education-item {
+		opacity: 0.85;
 	}
 }

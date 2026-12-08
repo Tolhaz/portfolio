@@ -31,10 +31,12 @@
 	transition: all 0.3s ease;
 }
 
-.stat-item:hover {
-	background: rgba(0, 255, 65, 0.1);
-	border-color: #00ff41;
-	transform: translateY(-5px);
+@media (hover: hover) {
+	.stat-item:hover {
+		background: rgba(0, 255, 65, 0.1);
+		border-color: #00ff41;
+		transform: translateY(-5px);
+	}
 }
 
 .stat-value {
@@ -159,5 +161,17 @@
 
 	.filename-compare code {
 		font-size: 0.8rem;
+	}
+
+	.stat-item {
+		padding: 1rem 0.3rem;
+	}
+
+	.stat-value {
+		font-size: 1.6rem;
+	}
+
+	.project-section .stat-label {
+		font-size: 0.85rem;
 	}
 }
