@@ -56,10 +56,12 @@ main {
 	filter: invert(68%) sepia(74%) saturate(402%) hue-rotate(84deg) brightness(92%) contrast(91%);
 }
 
-.btn-primary:hover,
-.btn-secondary:hover {
-	box-shadow: 0 0 20px rgba(0, 255, 65, 0.5);
-	transform: translateY(-2px);
+@media (hover: hover) {
+	.btn-primary:hover,
+	.btn-secondary:hover {
+		box-shadow: 0 0 20px rgba(0, 255, 65, 0.5);
+		transform: translateY(-2px);
+	}
 }
 
 /* Aperçu PDF */
@@ -93,8 +95,28 @@ main {
 }
 
 /* Media queries */
+@media (hover: none) {
+	.btn-primary:active,
+	.btn-secondary:active {
+		box-shadow: 0 0 20px rgba(0, 255, 65, 0.5);
+	}
+}
+
 @media (max-width: 768px) {
 	main {
 		padding: 2rem 1rem;
+	}
+}
+
+/* Téléphones : boutons pleine largeur. L'aperçu PDF intégré ne s'affiche pas
+   dans la plupart des navigateurs mobiles, le lien d'ouverture prend le relais */
+@media (max-width: 600px) {
+	.cv-actions {
+		flex-direction: column;
+	}
+
+	.btn-primary,
+	.btn-secondary {
+		justify-content: center;
 	}
 }
