@@ -477,12 +477,30 @@ main .mail textarea {
     z-index: 100;
 }
 
-.character {
-    font-weight: 600;
-    position: absolute;
-    font-size: 16px;
-    user-select: none;
-    transition: all 0.3s ease;
+/* L'animation est dessinée dans un seul canvas (voir scripts/animations.js) */
+#matrix canvas {
+    display: block;
+}
+
+#matrix-hint {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 2.5rem;
+    margin: 0;
+    z-index: 101;
+    text-align: center;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.55);
+    pointer-events: none;
+    animation: hint-pulse 2s ease-in-out infinite;
+}
+
+@keyframes hint-pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
 }
 
 /**** Toast notifications ****/
