@@ -1,257 +1,224 @@
 document.addEventListener('DOMContentLoaded', () => {
-    
-    const hasSeenAnimation = sessionStorage.getItem('animationSeen');
-    
-    if (hasSeenAnimation === 'true') {
+
+    const matrix = document.getElementById('matrix');
+
+    // L'animation n'est jouée qu'une fois par session
+    if (sessionStorage.getItem('animationSeen') === 'true') {
         skipAnimationAndShowContent();
         return;
     }
-    
     sessionStorage.setItem('animationSeen', 'true');
-    
-    const matrix = document.getElementById('matrix');
-    const characters = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ';
-    const name = 'Tom Vaillant';
-    const namePosition = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    const nameCharacters = name.split('');
-    const columnWidth = 15;
-    const maxColumns = Math.floor(window.innerWidth / columnWidth);
-    const displayedColumns = Math.floor(maxColumns * 0.75);
-    const centralColumns = 12;
-    let intervals = [];
-    let newCharacterCreation = true;
-    let centralCharacters = [];
-    let nameIsAtTop = false;
-    let nameIsFixed = false;
-    let animationSkipped = false;
-    
-    const characterPool = [];
-    const POOL_SIZE = 100;
 
-    for (let i = 0; i < POOL_SIZE; i++) {
-        const char = document.createElement('div');
-        char.className = 'character';
-        characterPool.push({
-            element: char,
-            inUse: false
+    /***** Réglages *****/
+    const CHARACTERS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ';
+    const NAME = 'Tom Vaillant';
+    const RAIN_COLOR = '#008000';
+    const SPAWN_INTERVAL = 150;        // ms entre deux vagues de caractères
+    const SPAWN_DURATION = 2500;       // ms pendant lesquelles de nouvelles vagues partent
+    const SCRAMBLE_DURATION = 4500;    // ms pendant lesquelles une lettre posée change de caractère
+    const SCRAMBLE_STEP = 100;         // ms entre deux changements
+    const END_DELAY = 1500;            // ms d'affichage du nom complet avant le contenu
+
+    const isSmallScreen = window.matchMedia('(max-width: 768px)').matches;
+    const isTouch = window.matchMedia('(hover: none)').matches;
+
+    // Tous les caractères ont la même taille (un peu plus grands qu'avant : 16px)
+    const FONT_SIZE = isSmallScreen ? 20 : 19;
+    const COLUMN_WIDTH = isSmallScreen ? 21 : 18;
+    const FONT = `600 ${FONT_SIZE}px "Anonymous Pro", monospace`;
+    // Part des colonnes où il pleut : toutes sur téléphone (peu de colonnes, un trou se verrait)
+    const RAIN_COLUMN_SHARE = isSmallScreen ? 1 : 0.9;
+
+    /***** Canvas : un seul élément et une seule boucle, au lieu d'un <div> animé par caractère *****/
+    const canvas = document.createElement('canvas');
+    matrix.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    let width, height, nameStartX, nameY, gridOffsetX;
+
+    function layout() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        nameStartX = (width - NAME.length * COLUMN_WIDTH) / 2;
+        // Grille centrée qui couvre toute la largeur (pas de bande vide sur un bord)
+        gridOffsetX = (width - Math.ceil(width / COLUMN_WIDTH) * COLUMN_WIDTH) / 2;
+        nameY = height / 2;
+    }
+    layout();
+    window.addEventListener('resize', layout);
+
+    const randomChar = () => CHARACTERS.charAt(Math.floor(Math.random() * CHARACTERS.length));
+    const random = (min, max) => min + Math.random() * (max - min);
+
+    // Colonnes de pluie tirées au hasard
+    const columnCount = Math.ceil(width / COLUMN_WIDTH);
+    const rainColumns = Array.from({ length: columnCount }, (_, i) => i);
+    for (let i = rainColumns.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rainColumns[i], rainColumns[j]] = [rainColumns[j], rainColumns[i]];
+    }
+    rainColumns.length = Math.floor(columnCount * RAIN_COLUMN_SHARE);
+
+    // drops : caractères qui tombent. letter = -1 pour la pluie, sinon l'indice de la lettre du nom visée
+    const drops = [];
+    const letters = NAME.split('').map(final => ({ final, char: '', landedAt: null, lastSwap: 0 }));
+
+    function spawnWave() {
+        for (const column of rainColumns) {
+            drops.push({ column, letter: -1, y: -20, speed: random(3, 13), char: randomChar() });
+        }
+        letters.forEach((letter, index) => {
+            if (letter.landedAt === null) {
+                drops.push({ column: 0, letter: index, y: -40, speed: random(3, 8), char: randomChar() });
+            }
         });
     }
 
-    function getCharacterFromPool() {
-        const available = characterPool.find(char => !char.inUse);
-        if (available) {
-            available.inUse = true;
-            return available.element;
-        }
-        const char = document.createElement('div');
-        char.className = 'character';
-        characterPool.push({ element: char, inUse: true });
-        return char;
-    }
+    const letterX = index => nameStartX + (index + 0.5) * COLUMN_WIDTH;
 
-    function returnToPool(element) {
-        const poolChar = characterPool.find(char => char.element === element);
-        if (poolChar) {
-            poolChar.inUse = false;
-            if (element.parentNode) {
-                element.parentNode.removeChild(element);
-            }
-        }
-    }
+    function draw() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = FONT;
+        ctx.fillStyle = RAIN_COLOR;
 
-    const centralColumnIndices = Array.from(
-        { length: name.length },
-        (_, i) => Math.floor(maxColumns / 2) - Math.floor(name.length / 2) + i
-    );
-
-    function getRandomColumns() {
-        const allColumns = Array.from({ length: maxColumns }, (_, i) => i);
-        const availableColumns = allColumns.filter(col => !centralColumnIndices.includes(col));
-        const randomColumns = new Set();
-
-        while (randomColumns.size < displayedColumns - centralColumns) {
-            const randomIndex = Math.floor(Math.random() * availableColumns.length);
-            randomColumns.add(availableColumns[randomIndex]);
+        // Pluie, et caractères qui tombent vers les lettres du nom (même style)
+        for (const drop of drops) {
+            const x = drop.letter === -1
+                ? gridOffsetX + drop.column * COLUMN_WIDTH + COLUMN_WIDTH / 2
+                : letterX(drop.letter);
+            ctx.fillText(drop.char, x, drop.y);
         }
 
-        return [...randomColumns, ...centralColumnIndices].sort((a, b) => a - b);
-    }
-
-    function createCharacter(columnIndex) {
-        const character = getCharacterFromPool();
-        character.innerText = characters.charAt(Math.floor(Math.random() * characters.length));
-        character.style.transform = `translateX(${columnIndex * columnWidth}px) translateY(0)`;
-        character.style.willChange = 'transform';
-        
-        matrix.appendChild(character);
-
-        const speed = Math.random() * 10 + 3;
-        let y = 0;
-        let lastTime = performance.now();
-
-        function animate(currentTime) {
-            if (!matrix.contains(character)) return;
-            
-            const deltaTime = Math.min(currentTime - lastTime, 32);
-            lastTime = currentTime;
-            
-            y += speed * (deltaTime / 16.67);
-            character.style.transform = `translateX(${columnIndex * columnWidth}px) translateY(${y}px) translateZ(0)`;
-
-            if (y >= window.innerHeight + 20) {
-                returnToPool(character);
-                checkEndAnimation();
-            } else {
-                requestAnimationFrame(animate);
+        // Lettres posées : vert vif avec un halo, pour que le nom se lise bien
+        ctx.fillStyle = '#00ff41';
+        ctx.shadowColor = 'rgba(0, 255, 65, 0.7)';
+        ctx.shadowBlur = 12;
+        letters.forEach((letter, index) => {
+            if (letter.landedAt !== null) {
+                ctx.fillText(letter.char, letterX(index), nameY);
             }
-        }
-
-        requestAnimationFrame(animate);
-    }
-
-    function createCentralCharacter(columnIndex, centralIndex) {
-        const character = getCharacterFromPool();
-        character.innerText = characters.charAt(Math.floor(Math.random() * characters.length));
-        character.style.transform = `translateX(${columnIndex * columnWidth}px) translateY(0) translateZ(0)`;
-        character.style.willChange = 'transform';
-        
-        matrix.appendChild(character);
-
-        const speed = Math.random() * 5 + 3;
-        let y = 0;
-        let lastTime = performance.now();
-
-        function animate(currentTime) {
-            const deltaTime = Math.min(currentTime - lastTime, 32);
-            lastTime = currentTime;
-            
-            y += speed * (deltaTime / 16.67);
-            character.style.transform = `translateX(${columnIndex * columnWidth}px) translateY(${y}px) translateZ(0)`;
-
-            if (y >= namePosition.y && !centralCharacters[centralIndex]) {
-                const clone = getCharacterFromPool();
-                clone.innerText = character.innerText;
-                clone.style.transform = `translateX(${columnIndex * columnWidth}px) translateY(${namePosition.y}px) translateZ(0)`;
-                clone.style.willChange = 'transform';
-                matrix.appendChild(clone);
-                centralCharacters[centralIndex] = clone;
-                changeCentralCharacter(clone, centralIndex);
-            }
-
-            if (y >= window.innerHeight + 20) {
-                returnToPool(character);
-                checkEndAnimation();
-            } else {
-                requestAnimationFrame(animate);
-            }
-        }
-
-        requestAnimationFrame(animate);
-    }
-
-    function changeCentralCharacter(character, index) {
-        const changeInterval = setInterval(() => {
-            character.innerText = characters.charAt(Math.floor(Math.random() * characters.length));
-        }, 100);
-
-        setTimeout(() => {
-            clearInterval(changeInterval);
-            character.innerText = nameCharacters[index];
-            if (centralCharacters.filter(Boolean).length === nameCharacters.length) {
-                setTimeout(fadeToContent, 2000);
-            }
-        }, 4500);
-    }
-
-    function centerName() {
-        if (!nameIsAtTop) return;
-
-        const container = document.createElement('div');
-        container.style.visibility = 'hidden';
-        container.style.position = 'absolute';
-        container.style.whiteSpace = 'nowrap';
-        container.style.fontFamily = "'../ui/fonts/Montserrat-Black.ttf', sans-serif";
-        container.style.fontSize = '15px';
-        container.style.transform = 'scale(1.5)';
-        
-        const characterWidths = nameCharacters.map(char => {
-            container.textContent = char;
-            document.body.appendChild(container);
-            const width = container.offsetWidth;
-            document.body.removeChild(container);
-            return width;
         });
-
-        const spacing = 8;
-        const totalWidth = characterWidths.reduce((sum, width) => sum + width, 0) + 
-                          (spacing * (nameCharacters.length - 1));
-        
-        const startX = (window.innerWidth - totalWidth) / 2;
-        
-        let currentX = startX;
-        centralCharacters.forEach((character, index) => {
-            character.style.transition = 'all 0.5s ease';
-            character.style.transform = `translateX(${currentX}px) translateY(${namePosition.y}px) translateZ(0)`;
-            currentX += characterWidths[index] + spacing;
-        });
+        ctx.shadowBlur = 0;
     }
+
+    let finished = false;
+    let lastTime = performance.now();
+    const startTime = lastTime;
+    let nextSpawn = startTime;
+    let endAt = null;
+
+    function frame(now) {
+        if (finished) return;
+
+        // dt borné : après un onglet en arrière-plan, pas de saut brutal
+        const step = Math.min(now - lastTime, 32) / 16.67;
+        lastTime = now;
+
+        while (nextSpawn <= now && nextSpawn - startTime < SPAWN_DURATION) {
+            spawnWave();
+            nextSpawn += SPAWN_INTERVAL;
+        }
+
+        for (let i = drops.length - 1; i >= 0; i--) {
+            const drop = drops[i];
+            drop.y += drop.speed * step;
+
+            if (drop.letter !== -1) {
+                const letter = letters[drop.letter];
+                if (letter.landedAt === null && drop.y >= nameY) {
+                    letter.landedAt = now;
+                    letter.char = drop.char;
+                    letter.lastSwap = now;
+                }
+            }
+
+            // Retrait sans décaler le tableau : on remplace par le dernier élément
+            if (drop.y > height + 40) {
+                drops[i] = drops[drops.length - 1];
+                drops.pop();
+            }
+        }
+
+        for (const letter of letters) {
+            if (letter.landedAt === null) continue;
+            if (now - letter.landedAt >= SCRAMBLE_DURATION) {
+                letter.char = letter.final;
+            } else if (now - letter.lastSwap >= SCRAMBLE_STEP) {
+                letter.char = randomChar();
+                letter.lastSwap = now;
+            }
+        }
+
+        if (endAt === null && letters.every(l => l.landedAt !== null && now - l.landedAt >= SCRAMBLE_DURATION)) {
+            endAt = now + END_DELAY;
+        }
+
+        draw();
+
+        if (endAt !== null && now >= endAt) {
+            fadeToContent();
+            return;
+        }
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    /***** Passer l'animation *****/
+    const skipHint = document.createElement('p');
+    skipHint.id = 'matrix-hint';
+    skipHint.textContent = isTouch ? "Touchez l'écran pour passer" : 'Cliquez ou appuyez sur Entrée pour passer';
+    document.body.appendChild(skipHint);
+
+    function onKey(e) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+            fadeToContent();
+        }
+    }
+    document.addEventListener('click', fadeToContent);
+    document.addEventListener('keydown', onKey);
 
     function fadeToContent() {
-        if (animationSkipped) return;
-        animationSkipped = true;
-        
+        if (finished) return;
+        finished = true;
+
+        document.removeEventListener('click', fadeToContent);
+        document.removeEventListener('keydown', onKey);
+        window.removeEventListener('resize', layout);
+        skipHint.remove();
+
         matrix.style.transition = 'opacity 0.3s ease';
         matrix.style.opacity = '0';
-        
+
         setTimeout(() => {
             matrix.style.display = 'none';
-            
-            window.scrollTo({
-                top: 0
-            });
-            
+            matrix.innerHTML = '';
+            window.scrollTo({ top: 0 });
             showContent();
-            nameIsFixed = true;
         }, 300);
     }
 
-    function skipAnimation() {
-        if (animationSkipped || nameIsFixed) return;
-        
-        // arrete les caractères
-        newCharacterCreation = false;
-        
-        //clear les intervalles
-        intervals.forEach(clearInterval);
-        
-        while (matrix.firstChild) {
-            matrix.removeChild(matrix.firstChild);
-        }
-        
-        fadeToContent();
-    }
-
-    // ajout des touches pour skip
-    document.addEventListener('click', skipAnimation, { once: true });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
-            skipAnimation();
-        }
-    }, { once: true });
-
+    /***** Apparition du contenu *****/
     function showContent() {
         setTimeout(() => {
-            
             const sections = document.querySelectorAll('main section');
             const footer = document.querySelector('footer');
             const header = document.querySelector('header');
-            
+
             sections.forEach((section, index) => {
                 setTimeout(() => {
                     section.classList.add('visible');
                 }, index * 200);
             });
-    
+
             setTimeout(() => {
                 footer.classList.add('visible');
                 header.classList.add('visible');
@@ -259,71 +226,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 100);
     }
 
-    // Fonction pour sauter l'animation et afficher directement le contenu
+    // Affiche directement le contenu, sans animation
     function skipAnimationAndShowContent() {
-        const matrix = document.getElementById('matrix');
         matrix.style.display = 'none';
-        
-        const sections = document.querySelectorAll('main section');
-        const footer = document.querySelector('footer');
-        const header = document.querySelector('header');
-        
-        // Afficher immédiatement tous les éléments sans animation
-        header.classList.add('visible');
-        
-        sections.forEach(section => {
+
+        document.querySelector('header').classList.add('visible');
+        document.querySelectorAll('main section').forEach(section => {
             section.classList.add('visible');
         });
-        
-        footer.classList.add('visible');
+        document.querySelector('footer').classList.add('visible');
     }
-
-    function checkEndAnimation() {
-        if (matrix.children.length === 0 && !newCharacterCreation) {
-            stopAnimation();
-        }
-    }
-
-    function stopAnimation() {
-        newCharacterCreation = false;
-        intervals.forEach(clearInterval);
-    }
-
-    window.addEventListener('resize', () => {
-        if (!nameIsFixed) {
-            centerName();
-        }
-    });
-
-    const columnsToDisplay = getRandomColumns();
-    let lastSpawnTime = performance.now();
-    
-    function spawnCharacters(currentTime) {
-        if (!newCharacterCreation) return;
-        
-        if (currentTime - lastSpawnTime >= 250) {
-            columnsToDisplay.forEach((columnIndex) => {
-                if (centralColumnIndices.includes(columnIndex)) {
-                    const centralIndex = centralColumnIndices.indexOf(columnIndex);
-                    if (!centralCharacters[centralIndex]) {
-                        createCentralCharacter(columnIndex, centralIndex);
-                    }
-                } else {
-                    createCharacter(columnIndex);
-                }
-            });
-            lastSpawnTime = currentTime;
-        }
-        
-        requestAnimationFrame(spawnCharacters);
-    }
-
-    requestAnimationFrame(spawnCharacters);
-
-    setTimeout(() => {
-        newCharacterCreation = false;
-    }, 2500);
 });
-
-// rajouter un "cliquer pour demarrer" avec une animation un peu comme mario kart
-// rajouter un grossissement du nom après le centrage

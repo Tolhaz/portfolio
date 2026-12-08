@@ -218,14 +218,17 @@ main .skillXp-link {
     transition: all 0.3s ease;
 }
 
-main .skillXp:hover {
-    transform: scale(1.03);
-    background-color: rgba(128, 128, 128, 0.3);
-    z-index: 1;
-}
+/* Survols réservés aux appareils avec souris : sur écran tactile ils restent « collés » après un appui */
+@media (hover: hover) {
+    main .skillXp:hover {
+        transform: scale(1.03);
+        background-color: rgba(128, 128, 128, 0.3);
+        z-index: 1;
+    }
 
-main .skillXp:hover .skillXp-link {
-    border-bottom-color: var(--text-color);
+    main .skillXp:hover .skillXp-link {
+        border-bottom-color: var(--text-color);
+    }
 }
 
 main .projects {
@@ -341,10 +344,12 @@ main section h3 {
     font-weight: normal;
 }
 
-main .projects:hover {
-    transform: scale(1.05);
-    background-color: rgba(128, 128, 128, 0.3);
-    z-index: 1;
+@media (hover: hover) {
+    main .projects:hover {
+        transform: scale(1.05);
+        background-color: rgba(128, 128, 128, 0.3);
+        z-index: 1;
+    }
 }
 
 main section {
@@ -415,8 +420,32 @@ main .mail textarea {
     transition: all 0.3s ease;
 }
 
-#send:hover {
-    background-color: #45a049;
+@media (hover: hover) {
+    #send:hover {
+        background-color: #45a049;
+    }
+}
+
+/* Écrans tactiles : retour visuel pendant l'appui, à la place du survol */
+@media (hover: none) {
+    main .skillXp,
+    main .projects {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    main .skillXp:active,
+    main .projects:active {
+        transform: scale(0.98);
+        background-color: rgba(128, 128, 128, 0.3);
+    }
+
+    main .skillXp:active .skillXp-link {
+        border-bottom-color: var(--text-color);
+    }
+
+    #send:active {
+        background-color: #45a049;
+    }
 }
 
 /**** Responsive ****/
@@ -465,6 +494,91 @@ main .mail textarea {
     main section {
         min-height: 300px;
     }
+
+    /* Header : nom et sous-titre sur toute la largeur, le lien « Accueil » (page courante) est masqué */
+    header {
+        padding: 1.2rem 1.5rem;
+    }
+
+    header > a.current-page {
+        display: none;
+    }
+
+    header .header-left {
+        width: 100%;
+        align-items: center;
+        text-align: center;
+    }
+
+    header .header-left .name {
+        justify-content: center;
+    }
+
+    header .header-left .name {
+        font-size: 1.6rem;
+    }
+
+    header .header-left .title {
+        font-size: 0.75rem;
+        letter-spacing: 1px;
+    }
+
+    main section h3,
+    main .aboutMe h3,
+    main .skillXp h3,
+    main .projects h3,
+    main .contact h3 {
+        font-size: 1.3em;
+        padding: 18px 20px;
+    }
+
+    main .contact h3 {
+        padding: 0;
+    }
+
+    main .contact {
+        padding: 20px;
+    }
+
+    main .aboutMe .content p {
+        margin: 20px;
+        line-height: 1.7;
+    }
+
+    main .skillXp-content {
+        padding: 20px;
+        gap: 20px;
+    }
+
+    main .skillXp-timeline li {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    /* Carte Projets : tout le bloc est cliquable, avec une flèche pour l'indiquer */
+    main .projects {
+        min-height: 260px;
+    }
+
+    main .projects > a {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+
+    main .projects h3::after {
+        content: ' →';
+    }
+
+    /* Champs à 16px minimum : évite le zoom automatique d'iOS au focus */
+    main .mail input,
+    main .mail textarea {
+        font-size: 16px;
+    }
+
+    main .mail textarea {
+        min-height: 130px;
+    }
 }
 
 /**** matrix animation ****/
@@ -477,12 +591,30 @@ main .mail textarea {
     z-index: 100;
 }
 
-.character {
-    font-weight: 600;
-    position: absolute;
-    font-size: 16px;
-    user-select: none;
-    transition: all 0.3s ease;
+/* L'animation est dessinée dans un seul canvas (voir scripts/animations.js) */
+#matrix canvas {
+    display: block;
+}
+
+#matrix-hint {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 2.5rem;
+    margin: 0;
+    z-index: 101;
+    text-align: center;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.55);
+    pointer-events: none;
+    animation: hint-pulse 2s ease-in-out infinite;
+}
+
+@keyframes hint-pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
 }
 
 /**** Toast notifications ****/

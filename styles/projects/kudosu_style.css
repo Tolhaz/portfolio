@@ -51,10 +51,12 @@
 	transition: all 0.3s ease;
 }
 
-.demo-tab:hover,
-.demo-btn:hover {
-	border-color: #00ff41;
-	background: rgba(0, 255, 65, 0.12);
+@media (hover: hover) {
+	.demo-tab:hover,
+	.demo-btn:hover {
+		border-color: #00ff41;
+		background: rgba(0, 255, 65, 0.12);
+	}
 }
 
 .demo-tab.active,
@@ -113,8 +115,10 @@
 	border-bottom: 3px solid #00ff41;
 }
 
-.sudoku-cell:hover {
-	background: #1c2a1f;
+@media (hover: hover) {
+	.sudoku-cell:hover {
+		background: #1c2a1f;
+	}
 }
 
 .sudoku-cell:focus {
@@ -229,9 +233,11 @@
 	transition: all 0.3s ease;
 }
 
-.terminal-example:hover {
-	background: #00ff41;
-	color: #000;
+@media (hover: hover) {
+	.terminal-example:hover {
+		background: #00ff41;
+		color: #000;
+	}
 }
 
 .terminal-body {
@@ -305,6 +311,20 @@
 
 	.terminal-bar {
 		justify-content: space-between;
+	}
+
+	.demo-tabs,
+	.demo-controls {
+		flex-wrap: wrap;
+	}
+
+	.demo-tab,
+	.demo-btn {
+		padding: 0.7rem 1.1rem;
+	}
+
+	.terminal-body {
+		padding: 0.7rem;
 	}
 }
 
