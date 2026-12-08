@@ -42,8 +42,10 @@ header .nav-link {
     transition: color 0.3s ease;
 }
 
-header .nav-link:hover {
-    color: var(--border-green);
+@media (hover: hover) {
+    header .nav-link:hover {
+        color: var(--border-green);
+    }
 }
 
 header .nav-link h2 {
@@ -202,24 +204,35 @@ footer > div {
     transition: color 0.3s ease;
 }
 
-/* Effets hover */
-.contacts a:hover,
-.contacts p:hover,
-.localisation a:hover {
-    color: var(--text-color);
+/* Effets hover (souris uniquement : sur écran tactile ils resteraient affichés après l'appui) */
+@media (hover: hover) {
+    .contacts a:hover,
+    .contacts p:hover,
+    .localisation a:hover {
+        color: var(--text-color);
+    }
+
+    .contacts a:hover img,
+    .localisation a:hover img {
+        filter: invert(68%) sepia(74%) saturate(402%) hue-rotate(84deg) brightness(92%) contrast(91%);
+    }
+
+    .contacts p:hover img {
+        filter: invert(1);
+    }
+
+    .contacts p:hover {
+        color: white;
+    }
 }
 
-.contacts a:hover img,
-.localisation a:hover img {
-    filter: invert(68%) sepia(74%) saturate(402%) hue-rotate(84deg) brightness(92%) contrast(91%);
-}
-
-.contacts p:hover img {
-    filter: invert(1);
-}
-
-.contacts p:hover {
-    color: white;
+/* Écrans tactiles : couleur verte pendant l'appui */
+@media (hover: none) {
+    header .nav-link:active,
+    .contacts a:active,
+    .localisation a:active {
+        color: var(--border-green);
+    }
 }
 
 /* Copyright */
@@ -276,6 +289,7 @@ footer > p {
     }
 }
 
+/* Téléphones : deux blocs (contact, liens) en liste, comme un menu d'application */
 @media (max-width: 640px) {
     footer {
         padding: 2rem 1rem 1rem 1rem;
@@ -283,16 +297,99 @@ footer > p {
 
     footer > div {
         grid-template-columns: 1fr;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    footer .name {
+        justify-content: center;
+        margin-bottom: 0.5rem;
+    }
+
+    footer .name p {
+        font-size: 1.5rem;
         text-align: center;
-        gap: 1.5rem;
+        letter-spacing: 2px;
+    }
+
+    .contacts,
+    .localisation {
+        gap: 0;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(0, 255, 65, 0.15);
+        border-radius: 12px;
+        overflow: hidden;
     }
 
     .contacts > div,
     .localisation > div {
-        justify-content: center;
+        height: auto;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
-    
-    .name {
-        justify-content: center;
+
+    .contacts > div:last-child,
+    .localisation > div:last-child {
+        border-bottom: none;
+    }
+
+    /* Toute la ligne est cliquable, avec une hauteur confortable au doigt */
+    .contacts > div a,
+    .localisation > div a {
+        width: 100%;
+        height: auto;
+        min-height: 48px;
+        padding: 0 1rem;
+        box-sizing: border-box;
+        gap: 0.9rem;
+        font-size: clamp(0.85rem, 3.6vw, 0.95rem);
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Adresse e-mail : peut passer à la ligne sur les très petits écrans */
+    .contacts .mail-text {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .contacts > div a::after,
+    .localisation > div a::after {
+        content: '›';
+        margin-left: auto;
+        padding-left: 0.5rem;
+        color: var(--text-color);
+        font-size: 1.4rem;
+        line-height: 1;
+        opacity: 0.6;
+    }
+
+    /* Icônes vertes, comme le reste du site */
+    .contacts img,
+    .localisation img {
+        filter: invert(68%) sepia(74%) saturate(402%) hue-rotate(84deg) brightness(92%) contrast(91%);
+    }
+
+    .contacts > div a:active,
+    .localisation > div a:active {
+        background: rgba(0, 255, 65, 0.08);
+    }
+
+    footer > p {
+        font-size: 0.75rem;
+    }
+}
+
+/* Petits téléphones : titre de page plus petit pour ne pas chevaucher le lien « Accueil » */
+@media (max-width: 480px) {
+    header {
+        padding: 1.2rem 1.2rem;
+    }
+
+    header .page-title {
+        font-size: 1.5rem;
+        letter-spacing: 1px;
+    }
+
+    header .nav-link h2 {
+        font-size: 1.1rem;
     }
 }
