@@ -35,14 +35,16 @@ main {
 	transform: translateY(0);
 }
 
-.project:hover {
-	transform: translateY(-5px);
-	box-shadow: 0 10px 30px rgba(0, 255, 65, 0.3);
-	border-color: #00ff41;
-}
+@media (hover: hover) {
+	.project:hover {
+		transform: translateY(-5px);
+		box-shadow: 0 10px 30px rgba(0, 255, 65, 0.3);
+		border-color: #00ff41;
+	}
 
-.project.visible:hover {
-	transform: translateY(-5px);
+	.project.visible:hover {
+		transform: translateY(-5px);
+	}
 }
 
 .project-overlay {
@@ -63,8 +65,10 @@ main {
 	transition: opacity 0.3s ease;
 }
 
-.project:hover .project-overlay {
-	opacity: 1;
+@media (hover: hover) {
+	.project:hover .project-overlay {
+		opacity: 1;
+	}
 }
 
 .project-overlay h3 {
@@ -99,10 +103,12 @@ a.project {
 	color: inherit;
 }
 
-a.project:hover .project-link,
-.split-half:hover .project-link {
-	border-bottom-color: #00ff41;
-	text-shadow: 0 0 10px rgba(0, 255, 65, 0.8);
+@media (hover: hover) {
+	a.project:hover .project-link,
+	.split-half:hover .project-link {
+		border-bottom-color: #00ff41;
+		text-shadow: 0 0 10px rgba(0, 255, 65, 0.8);
+	}
 }
 
 /* Carte séparée en deux (site en ligne / détails) */
@@ -134,12 +140,14 @@ a.project:hover .project-link,
 	justify-content: flex-end;
 }
 
-.project-split:hover .split-half {
-	opacity: 1;
-}
+@media (hover: hover) {
+	.project-split:hover .split-half {
+		opacity: 1;
+	}
 
-.split-half:hover {
-	background: rgba(0, 255, 65, 0.1);
+	.split-half:hover {
+		background: rgba(0, 255, 65, 0.1);
+	}
 }
 
 /* Project backgrounds */
@@ -204,24 +212,99 @@ a.project:hover .project-link,
 	}
 }
 
-@media (max-width: 768px) {
+/* Écrans tactiles (téléphones et tablettes) : pas de survol, donc descriptions et liens toujours visibles */
+@media (max-width: 768px), (hover: none) {
+	/* Carte en deux parties : la capture en haut, claire comme sur ordinateur,
+	   et le texte en dessous sur un fond uni (au lieu d'assombrir la capture) */
 	.project {
-		height: 300px;
+		height: auto;
+		display: flex;
+		flex-direction: column;
+		/* !important : l'image est déclarée sur chaque #project-..., plus prioritaire.
+		   Elle n'est plus peinte sur toute la carte, mais dans le bandeau ci-dessous */
+		background-size: 0 0 !important;
+		background-color: #111 !important;
 	}
-	
+
+	.project::before {
+		content: '';
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		max-height: 320px;
+		background-image: inherit;
+		background-size: cover;
+		background-position: center;
+		border-bottom: 1px solid rgba(0, 255, 65, 0.2);
+	}
+
 	.project-overlay {
+		position: static;
 		opacity: 1;
-		background: linear-gradient(to bottom, 
-			rgba(0, 0, 0, 0.5) 0%, 
-			rgba(0, 0, 0, 0.9) 100%);
+		background: none;
+		padding: 1.2rem 1.5rem 1.4rem;
+	}
+
+	/* JDM Pulse : place pour les deux liens en bas de la carte */
+	.project-split .project-overlay {
+		padding-bottom: 4rem;
 	}
 
 	.split-half {
 		opacity: 1;
-		padding: 1.5rem 1rem;
+		padding: 1.2rem 1rem;
+	}
+}
+
+@media (hover: none) {
+	.project,
+	.split-half {
+		-webkit-tap-highlight-color: transparent;
 	}
 
-	.project-split .project-overlay p {
-		display: none;
+	.project-link {
+		border-bottom-color: rgba(0, 255, 65, 0.5);
+	}
+
+	/* Retour visuel pendant l'appui */
+	a.project:active,
+	.project-split:active {
+		border-color: #00ff41;
+		box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+	}
+
+	.split-half:active {
+		background: rgba(0, 255, 65, 0.15);
+	}
+}
+
+@media (max-width: 768px) {
+	main {
+		padding: 2rem 1rem;
+	}
+
+	.project-overlay h3 {
+		font-size: 1.5rem;
+		margin-bottom: 0.6rem;
+	}
+
+	.project-overlay p {
+		font-size: 0.95rem;
+		line-height: 1.5;
+		margin-bottom: 0.8rem;
+	}
+
+	.project-link {
+		font-size: 1rem;
+	}
+
+	header .page-title {
+		font-size: 1.8rem;
+	}
+}
+
+@media (max-width: 480px) {
+	header .page-title {
+		font-size: 1.5rem;
 	}
 }
